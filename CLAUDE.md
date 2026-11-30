@@ -33,12 +33,13 @@ Calendário jurídico para advogados brasileiros: app web (Next.js 15) + app de 
 - Decisão do usuário (23/11/2026): a web é um **cliente de leitura** do Google Agenda, só com o Calendário (sem processos, clientes, parceiros nem comunicações). Não cria nem altera nada no Google (escopo `calendar.events.readonly`).
 - Roda inteira no navegador: o mesmo banco PGlite fica no aparelho (IndexedDB). Sem conta, sem servidor e sem internet depois da primeira abertura. Os dados não sincronizam entre aparelhos; o caminho é Backup → Importar.
 - Montagem: `scripts/montar-web.py vX.Y.Z <pasta temporária>` aplica `web/overlay` sobre uma cópia do projeto e gera `<pasta>/site`. Publique a cada versão: dentro de `site`, `git init -b gh-pages`, commit com o e-mail "noreply" e `git push --force` para o repositório público.
-- Login com Google na web: fluxo direto do navegador, com o ID público do cliente OAuth tipo "Aplicativo da Web" em `web/config.json` (sem segredo). O acesso dura 1 hora e é renovado ao abrir o app ou ao tocar em Sincronizar.
+- Login com Google na web: fluxo direto do navegador, com o ID público do cliente OAuth tipo "Aplicativo da Web" em `web/config.json` (sem segredo). O acesso dura 1 hora e é renovado ao abrir o app ou ao voltar para ele. Sincroniza ao abrir e a cada 10 s com a tela visível.
 - Fica de fora da web, por depender de servidor: intimações, busca e monitoramento de processos, envio de e-mail e IA.
 
 ## Pontos técnicos que não são óbvios
 
 - Migrações em `supabase/migrations/*.sql` têm cópia embutida em `src/infrastructure/local/migrations.generated.ts`; as duas precisam ficar idênticas (há teste que confere).
+- Sincronização automática: `AutoSync` (computador) e `startGoogleSync` (web) sincronizam ao abrir, sem o botão. `pushEvent` e `pushPendingEvents` enviam um por vez; sem isso, envios simultâneos duplicavam compromissos no Google (teste em `tests/unit/push-queue.test.ts`).
 - O modo local usa um emulador da API do Supabase (`src/infrastructure/local/rest.ts`); recursos novos de consulta precisam funcionar nos dois.
 - Sincronização com Google: dados compartilhados entre duas instalações do Lex viajam em `extendedProperties.shared`; comentário do convidado vai pelo campo de comentário do participante.
 - O DJEN (CNJ) aceita o parâmetro `texto` (trecho exato na publicação): é assim que o Lex busca por CPF, CNPJ e outros números, com e sem pontuação.

@@ -55,7 +55,7 @@ export function SyncButton({ compact }: { compact?: boolean }) {
 
   const hint = connections.length
     ? last
-      ? `Última sincronização: ${formatDateTime(last)}. Sincroniza sozinho a cada ${publicEnv.webMode ? "minuto" : "30 s"}.`
+      ? `Última sincronização: ${formatDateTime(last)}. Sincroniza sozinho a cada ${publicEnv.webMode ? "10 s" : "30 s"}.`
       : "Sincronizar com o Google Agenda"
     : "Conecte o Google para sincronizar";
 

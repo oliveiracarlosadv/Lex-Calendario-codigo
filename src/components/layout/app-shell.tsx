@@ -10,6 +10,7 @@ import { QuickCreateDialog } from "@/components/events/quick-create-dialog";
 import { useEventsRealtime } from "@/hooks/use-events";
 import { publicEnv } from "@/lib/env";
 import { useUiStore } from "@/stores/ui-store";
+import { AutoSync } from "./auto-sync";
 import { AppSidebar, SidebarContent } from "./app-sidebar";
 import { CommandSearch } from "./command-search";
 import { AccountButton } from "./account-button";
@@ -66,6 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <CommandSearch />
       <BackupReminder />
       <QuickCreateDialog />
+      <AutoSync />
       <DesktopHeartbeat />
       <UpdateNotice />
       <OAuthListener />

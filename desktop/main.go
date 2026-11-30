@@ -759,7 +759,7 @@ func scheduleJobs(url, secret string) {
 		next  time.Time
 	}{
 		{"api/cron/reminders", 30 * time.Second, time.Now().Add(15 * time.Second)},
-		{"api/cron/sync", 30 * time.Second, time.Now().Add(30 * time.Second)},
+		{"api/cron/sync", 30 * time.Second, time.Now()},
 		{"api/cron/intimacoes", 2 * time.Hour, time.Now().Add(90 * time.Second)},
 		{"api/cron/monitoring", 3 * time.Hour, time.Now().Add(5 * time.Minute)},
 		{"api/cron/comunicacoes", time.Minute, time.Now().Add(45 * time.Second)},

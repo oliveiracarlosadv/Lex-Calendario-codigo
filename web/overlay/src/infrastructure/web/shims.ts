@@ -67,6 +67,8 @@ export function installWebShims() {
     const path = url.startsWith(location.origin) ? url.slice(location.origin.length) : url;
     if (path.startsWith("/api/")) return handleApi(path, init);
     if (path.startsWith("/local/")) return handleLocal(new Request(new URL(path, location.origin), init));
+    // Sem resposta do Google em 20 s (ex.: celular que dormiu no meio): desiste e tenta de novo
+    if (url.includes("googleapis.com")) return nativeFetch(input, { ...init, signal: AbortSignal.timeout(20_000) });
     return nativeFetch(input, init);
   };
 

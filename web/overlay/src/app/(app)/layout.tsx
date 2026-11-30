@@ -12,6 +12,27 @@ import type { CategoryRow, MembershipRow, OrganizationRow, ProfileRow } from "@/
 
 installWebShims();
 
+/** Versão nova do Lex publicada: baixa e aplica sozinha ao abrir ou ao voltar para o app. */
+function keepAppUpdated() {
+  if (!("serviceWorker" in navigator)) return;
+  const hadVersion = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadVersion || reloading) return;
+    reloading = true;
+    window.location.reload();
+  });
+  let last = 0;
+  const check = () => {
+    if (document.visibilityState !== "visible" || !navigator.onLine || Date.now() - last < 60_000) return;
+    last = Date.now();
+    void navigator.serviceWorker.ready.then((r) => r.update()).catch(() => undefined);
+  };
+  check();
+  document.addEventListener("visibilitychange", check);
+}
+if (typeof window !== "undefined") keepAppUpdated();
+
 /** Abre (ou cria, na primeira vez) o banco deste aparelho e carrega o escritório. */
 async function loadWorkspace(): Promise<Workspace> {
   const sb = getSupabaseBrowserClient();

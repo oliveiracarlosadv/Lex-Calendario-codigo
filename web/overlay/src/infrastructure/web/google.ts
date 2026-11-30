@@ -77,6 +77,7 @@ export function syncGoogle() {
         await getSupabaseBrowserClient().from("calendar_connections").update({ last_error: message }).eq("id", c.id);
       }
     }
+    window.dispatchEvent(new Event("lex-sincronizado")); // a tela mostra as novidades na hora
     return { connections: conns.length, sent, received, deleted, errors };
   })().finally(() => {
     running = null;
@@ -145,14 +146,19 @@ export async function startGoogleSync(orgId: string, userId: string) {
   const tick = () => {
     if (!navigator.onLine || document.visibilityState !== "visible") return;
     if (currentGoogleToken()) void syncGoogle();
-    else if (!localStorage.getItem(FAILED) && Date.now() - Number(localStorage.getItem(RENEWED) ?? 0) > 10 * 60_000) {
+    else {
+      // Se o Google recusou a última renovação, tenta de novo depois de meia hora
+      const gap = localStorage.getItem(FAILED) ? 30 * 60_000 : 10 * 60_000;
+      if (Date.now() - Number(localStorage.getItem(RENEWED) ?? 0) < gap) return;
       localStorage.setItem(RENEWED, String(Date.now()));
       startGoogleLogin({ silent: true });
     }
   };
   tick();
-  setInterval(tick, 30_000);
+  setInterval(tick, 10_000);
   document.addEventListener("visibilitychange", tick);
+  window.addEventListener("focus", tick);
+  window.addEventListener("pageshow", tick);
   window.addEventListener("online", tick);
 }
 

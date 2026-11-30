@@ -218,7 +218,25 @@ export function guestNoticeHash(e: OutboundEvent): string {
  * Envia (cria/atualiza/remove) um evento do Lex para as agendas externas
  * do responsável e do criador. Chamado após cada alteração na interface.
  */
-export async function pushEvent(eventId: string) {
+const pushesRunning = ((globalThis as { __lexPushes?: Map<string, Promise<{ pushed: number }>> }).__lexPushes ??= new Map());
+
+/**
+ * Um envio por compromisso de cada vez: dois ao mesmo tempo (salvar + sincronização automática)
+ * não viam o vínculo um do outro e criavam o compromisso em dobro no Google. O segundo espera
+ * o primeiro terminar e envia de novo, já como atualização.
+ */
+export function pushEvent(eventId: string): Promise<{ pushed: number }> {
+  const previous = pushesRunning.get(eventId) ?? Promise.resolve();
+  const run: Promise<{ pushed: number }> = previous.catch(() => undefined).then(() => runPush(eventId));
+  pushesRunning.set(eventId, run);
+  const clear = () => {
+    if (pushesRunning.get(eventId) === run) pushesRunning.delete(eventId);
+  };
+  run.then(clear, clear);
+  return run;
+}
+
+async function runPush(eventId: string) {
   const admin = getSupabaseAdminClient();
   const event = await loadOutbound(admin, eventId);
   if (!event) return { pushed: 0 };
@@ -283,11 +301,22 @@ export async function pushEvent(eventId: string) {
   return { pushed };
 }
 
+const pendingRunning = ((globalThis as { __lexPending?: Map<string, Promise<{ pending: number; pushed: number }>> }).__lexPending ??= new Map());
+
+/** Um reenvio por conexão de cada vez (abertura do app, rotina periódica e botão Sincronizar). */
+export function pushPendingEvents(connectionId: string, max = 25): Promise<{ pending: number; pushed: number }> {
+  const running = pendingRunning.get(connectionId);
+  if (running) return running;
+  const run = runPushPending(connectionId, max).finally(() => pendingRunning.delete(connectionId));
+  pendingRunning.set(connectionId, run);
+  return run;
+}
+
 /**
  * Reenvia ao provedor as alterações feitas no Lex que ainda não chegaram lá
  * (janela fechada antes do envio, servidor reiniciando, falha temporária da API).
  */
-export async function pushPendingEvents(connectionId: string, max = 25) {
+async function runPushPending(connectionId: string, max: number) {
   const admin = getSupabaseAdminClient();
   const { data, error } = await admin.rpc("sync_pending_events", { conn: connectionId, max_rows: max });
   if (error) {
