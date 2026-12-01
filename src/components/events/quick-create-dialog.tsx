@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CircleCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -116,7 +117,8 @@ export function QuickCreateDialog() {
     if (p?.client_id) setClientId(p.client_id);
   }
 
-  async function submit(openAfter: boolean) {
+  async function submit(after: "fechar" | "abrir" | "concluir") {
+    const done = after === "concluir";
     const startsAt = allDay ? localInputToISO(`${start.slice(0, 10)}T00:00`) : localInputToISO(start);
     let endsAt = allDay ? localInputToISO(`${end.slice(0, 10)}T00:00`) : localInputToISO(end);
     if (allDay && endsAt <= startsAt) endsAt = new Date(new Date(startsAt).getTime() + 864e5).toISOString();
@@ -127,6 +129,7 @@ export function QuickCreateDialog() {
     const row = await create.mutateAsync({
       title: check.value.title,
       kind,
+      ...(done ? { status: "done" as const } : {}),
       category_id: categories?.find((c) => c.kind === kind)?.id ?? null,
       starts_at: startsAt,
       ends_at: endsAt,
@@ -162,15 +165,16 @@ export function QuickCreateDialog() {
       attendees,
     });
     closeQuickCreate();
-    for (const ref of coResponsibles) void notifyCollaborator(row.id, ref);
-    if (collaboratorId || partnerId) {
+    // Tarefa já concluída: não há o que pedir aos responsáveis por e-mail
+    if (!done) for (const ref of coResponsibles) void notifyCollaborator(row.id, ref);
+    if (!done && (collaboratorId || partnerId)) {
       void notifyCollaborator(row.id).then((r) => {
         if (r === "sent") toast.success("Responsável avisado por e-mail");
         else if (r === "no-account") toast.info("Responsável definido", { description: "Para avisá-lo por e-mail automaticamente, configure Configurações → E-mail de envio (ou conecte o Google para enviar o convite)." });
       });
     }
-    if (openAfter) router.push(`/eventos/${row.id}`);
-    else toast.success("Compromisso criado", { action: { label: "Abrir", onClick: () => router.push(`/eventos/${row.id}`) } });
+    if (after === "abrir") router.push(`/eventos/${row.id}`);
+    else toast.success(done ? "Tarefa criada e concluída" : "Compromisso criado", { action: { label: "Abrir", onClick: () => router.push(`/eventos/${row.id}`) } });
   }
 
   return (
@@ -185,7 +189,7 @@ export function QuickCreateDialog() {
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            void submit(false);
+            void submit("fechar");
           }}
         >
           <Input autoFocus placeholder="Título (ex.: Audiência de instrução — Cliente X)" value={title} onChange={(e) => setTitle(e.target.value)} className="h-11 text-[15px]" />
@@ -384,7 +388,12 @@ export function QuickCreateDialog() {
 
           <DialogFooter className="pt-2">
             <Button type="button" variant="ghost" onClick={closeQuickCreate}>Cancelar</Button>
-            <Button type="button" variant="outline" disabled={create.isPending} onClick={() => void submit(true)}>Criar e abrir</Button>
+            {kind === "task" && (
+              <Button type="button" variant="outline" disabled={create.isPending} onClick={() => void submit("concluir")}>
+                <CircleCheck className="size-4 text-emerald-600" /> Criar e concluir
+              </Button>
+            )}
+            <Button type="button" variant="outline" disabled={create.isPending} onClick={() => void submit("abrir")}>Criar e abrir</Button>
             <Button type="submit" disabled={create.isPending}>Criar</Button>
           </DialogFooter>
         </form>
