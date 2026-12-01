@@ -31,6 +31,7 @@ Calendário jurídico para advogados brasileiros: app web (Next.js 15) + app de 
 
 - Endereço: https://oliveiracarlosadv.github.io/Lex-Calendario/ (GitHub Pages, ramo `gh-pages` do repositório público; só arquivos compilados, nunca código-fonte).
 - Decisão do usuário (23/11/2026): a web é um **cliente de leitura** do Google Agenda, só com o Calendário (sem processos, clientes, parceiros nem comunicações). Não cria nem altera nada no Google (escopo `calendar.events.readonly`).
+- Decisão do usuário (01/12/2026): não fazer versão web completa, com edição; quem quer tudo usa o programa instalado. A web de leitura continua no ar.
 - Roda inteira no navegador: o mesmo banco PGlite fica no aparelho (IndexedDB). Sem conta, sem servidor e sem internet depois da primeira abertura. Os dados não sincronizam entre aparelhos; o caminho é Backup → Importar.
 - Montagem: `scripts/montar-web.py vX.Y.Z <pasta temporária>` aplica `web/overlay` sobre uma cópia do projeto e gera `<pasta>/site`. Publique a cada versão: dentro de `site`, `git init -b gh-pages`, commit com o e-mail "noreply" e `git push --force` para o repositório público.
 - Login com Google na web: fluxo direto do navegador, com o ID público do cliente OAuth tipo "Aplicativo da Web" em `web/config.json` (sem segredo). O acesso dura 1 hora e é renovado ao abrir o app ou ao voltar para ele. Sincroniza ao abrir e a cada 10 s com a tela visível.
