@@ -3,6 +3,38 @@
 import { useEffect, useState } from "react";
 
 /**
+ * O Lex foi atualizado com esta janela aberta: ela continuaria com a tela antiga. Recarrega sozinha,
+ * mas nunca com uma janela de criação aberta ou no meio da digitação (tenta de novo em seguida).
+ */
+function reloadOnNewVersion() {
+  let loaded: string | null = null;
+  const check = async () => {
+    const res = await fetch("/api/health", { cache: "no-store" }).catch(() => null);
+    if (!res?.ok) return;
+    const { version } = (await res.json().catch(() => ({}))) as { version?: string };
+    if (!version) return;
+    loaded ??= version;
+    if (version === loaded) return;
+    const el = document.activeElement as HTMLElement | null;
+    const typing = !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+    if (typing || document.querySelector('[role="dialog"]')) return;
+    window.location.reload();
+  };
+  const onShow = () => {
+    if (document.visibilityState === "visible") void check();
+  };
+  void check();
+  const id = window.setInterval(() => void check(), 15_000);
+  window.addEventListener("focus", onShow);
+  document.addEventListener("visibilitychange", onShow);
+  return () => {
+    window.clearInterval(id);
+    window.removeEventListener("focus", onShow);
+    document.removeEventListener("visibilitychange", onShow);
+  };
+}
+
+/**
  * App desktop:
  *  - avisa o inicializador, a cada minuto, que a janela continua aberta (assim o clique no
  *    ícone do Dock traz a janela existente em vez de abrir outra);
@@ -17,9 +49,14 @@ export function DesktopHeartbeat() {
     const ping = () => void fetch("/api/desktop/heartbeat", { method: "POST", keepalive: true }).catch(() => undefined);
     ping();
     const id = window.setInterval(ping, 60_000);
+    const stopWatching = reloadOnNewVersion();
 
     // Aba única: as abas do Lex conversam entre si pelo BroadcastChannel
-    if (!("BroadcastChannel" in window)) return () => window.clearInterval(id);
+    if (!("BroadcastChannel" in window))
+      return () => {
+        window.clearInterval(id);
+        stopWatching();
+      };
     const channel = new BroadcastChannel("lex-calendario-abas");
     const url = new URL(window.location.href);
     const openedByIcon = url.searchParams.get("janela") === "1";
@@ -53,6 +90,7 @@ export function DesktopHeartbeat() {
 
     return () => {
       window.clearInterval(id);
+      stopWatching();
       channel.close();
     };
   }, []);
