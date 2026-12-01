@@ -165,7 +165,7 @@ export function QuickCreateDialog() {
       attendees,
     });
     closeQuickCreate();
-    // Tarefa já concluída: não há o que pedir aos responsáveis por e-mail
+    // Já concluído: não há o que pedir aos responsáveis por e-mail
     if (!done) for (const ref of coResponsibles) void notifyCollaborator(row.id, ref);
     if (!done && (collaboratorId || partnerId)) {
       void notifyCollaborator(row.id).then((r) => {
@@ -174,7 +174,7 @@ export function QuickCreateDialog() {
       });
     }
     if (after === "abrir") router.push(`/eventos/${row.id}`);
-    else toast.success(done ? "Tarefa criada e concluída" : "Compromisso criado", { action: { label: "Abrir", onClick: () => router.push(`/eventos/${row.id}`) } });
+    else toast.success(done ? `${EVENT_KIND_LABELS[kind]}: criado e concluído` : "Compromisso criado", { action: { label: "Abrir", onClick: () => router.push(`/eventos/${row.id}`) } });
   }
 
   return (
@@ -388,11 +388,9 @@ export function QuickCreateDialog() {
 
           <DialogFooter className="pt-2">
             <Button type="button" variant="ghost" onClick={closeQuickCreate}>Cancelar</Button>
-            {kind === "task" && (
-              <Button type="button" variant="outline" disabled={create.isPending} onClick={() => void submit("concluir")}>
-                <CircleCheck className="size-4 text-emerald-600" /> Criar e concluir
-              </Button>
-            )}
+            <Button type="button" variant="outline" disabled={create.isPending} onClick={() => void submit("concluir")}>
+              <CircleCheck className="size-4 text-emerald-600" /> Criar e concluir
+            </Button>
             <Button type="button" variant="outline" disabled={create.isPending} onClick={() => void submit("abrir")}>Criar e abrir</Button>
             <Button type="submit" disabled={create.isPending}>Criar</Button>
           </DialogFooter>

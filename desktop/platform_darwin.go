@@ -314,7 +314,31 @@ func openChromiumApp(id, url string) error {
 		return fmt.Errorf("navegador %s não encontrado", id)
 	}
 	app := filepath.Clean(filepath.Join(filepath.Dir(bin), "..", ".."))
-	return exec.Command("open", "-n", "-a", app, "--args", "--app="+url, "--window-size=1360,880").Run()
+	running := exec.Command("pgrep", "-x", filepath.Base(bin)).Run() == nil
+	if err := exec.Command("open", "-n", "-a", app, "--args", "--app="+url, "--window-size=1360,880").Run(); err != nil {
+		return err
+	}
+	// Navegador já aberto: a janela nova nasce atrás das outras. Espera ela aparecer e traz para a frente.
+	if running {
+		go func() {
+			for i := 0; i < 8; i++ {
+				time.Sleep(500 * time.Millisecond)
+				if focusExistingWindow(fmt.Sprintf(":%d/", port)) {
+					return
+				}
+			}
+			bringToFront(app) // sem permissão de Automação: ao menos o navegador vem para a frente
+		}()
+	}
+	return nil
+}
+
+// bringToFront ativa o navegador pelo Launch Services, como um clique no Dock. O "activate" do
+// AppleScript nem sempre funciona quando quem pede é um processo em segundo plano (o Lex).
+func bringToFront(app string) {
+	if err := exec.Command("open", "-a", app).Run(); err != nil {
+		log.Printf("aviso: não foi possível trazer %s para a frente: %v", app, err)
+	}
 }
 
 // ───────────────────────────── Desinstalação ─────────────────────────────
@@ -426,6 +450,7 @@ func focusExistingWindow(needle string) bool {
 	return "no"
 end tell`, app, needle)
 		if out, err := exec.Command("osascript", "-e", script).Output(); err == nil && strings.TrimSpace(string(out)) == "ok" {
+			bringToFront(app)
 			return true
 		}
 	}
@@ -465,6 +490,7 @@ return "no"`
 	return "no"
 end tell`, needle)
 		if out, err := exec.Command("osascript", "-e", script).Output(); err == nil && strings.TrimSpace(string(out)) == "ok" {
+			bringToFront("Safari")
 			return true
 		}
 	}
