@@ -6,7 +6,7 @@
 
 O desktop roda em **modo local** (sem conta, offline). Para habilitar "Entrar com Google/Microsoft" em todos os instaladores, faça uma vez:
 
-1. **Google Cloud Console** → APIs e serviços → ative a *Google Calendar API* → Credenciais → *Criar ID do cliente OAuth* → tipo **App para computador**. Em *Tela de consentimento*, adicione o escopo `calendar.events`.
+1. **Google Cloud Console** → APIs e serviços → ative a *Google Calendar API* → Credenciais → *Criar ID do cliente OAuth* → tipo **App para computador**. Em *Tela de consentimento*, adicione os escopos `calendar.events` e `calendar.calendarlist.readonly` (este só é pedido quando o usuário escolhe "Outras agendas"; as agendas extras são só lidas).
 2. **Microsoft Entra ID** → Registros de aplicativo → Novo registro (contas de qualquer organização + pessoais) → *Autenticação* → plataforma **Aplicativos móveis e da área de trabalho** com o URI `http://127.0.0.1:47830/api/integrations/microsoft/callback` → *Permitir fluxos de clientes públicos* = Sim → Permissões delegadas `Calendars.ReadWrite`, `User.Read`, `offline_access`.
 3. No GitHub: *Settings → Secrets and variables → Actions* → **Variables** `GOOGLE_CLIENT_ID`, `MICROSOFT_CLIENT_ID` e **Secret** `GOOGLE_CLIENT_SECRET`.
 4. Publique nova versão: `git tag vX.Y.Z && git push --tags`.

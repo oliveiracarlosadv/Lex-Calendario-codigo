@@ -41,6 +41,20 @@ export async function upsertOAuthConnection(args: {
     .single();
   if (error || !data) throw error ?? new Error("Falha ao salvar conexão");
   const conn = data as ConnectionRow;
+  // Outras agendas escolhidas (pós-graduação etc.) usam o mesmo acesso da conta
+  await admin
+    .from("calendar_connections")
+    .update({
+      access_token_enc: conn.access_token_enc,
+      refresh_token_enc: conn.refresh_token_enc,
+      token_expires_at: conn.token_expires_at,
+      account_email: args.email,
+      ...(args.tokens.scope ? { scopes: args.tokens.scope } : {}),
+      last_error: null,
+    })
+    .eq("user_id", args.userId)
+    .eq("provider", args.provider)
+    .neq("external_calendar_id", "primary");
   await registerWebhook(conn).catch((e) => console.warn("[sync] webhook não registrado", (e as Error).message));
   await pullConnection(conn.id).catch((e) => console.warn("[sync] primeira sincronização falhou", (e as Error).message));
   return conn;

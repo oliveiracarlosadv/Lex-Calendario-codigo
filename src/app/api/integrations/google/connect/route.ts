@@ -12,5 +12,6 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const { state, challenge } = await createOAuthState("google", params.get("janela") === "1");
   // ?gmail=1: também pede permissão para enviar e-mails (comunicações aos clientes)
-  return NextResponse.redirect(googleAuthUrl(state, challenge, { gmail: params.get("gmail") === "1" }));
+  // ?agendas=1: também pede para ver a lista de agendas (escolher outras além da principal)
+  return NextResponse.redirect(googleAuthUrl(state, challenge, { gmail: params.get("gmail") === "1", agendas: params.get("agendas") === "1" }));
 }

@@ -78,7 +78,13 @@ export interface ConnectionRow {
   webhook_expires_at: string | null;
   last_push_error?: string | null;
   scopes?: string | null;
+  calendar_name?: string | null;
+  calendar_color?: string | null;
 }
+
+/** Agenda extra do Google (não a principal): só leitura — o Lex não envia nada a ela. */
+export const isExtraCalendar = (conn: Pick<ConnectionRow, "provider" | "external_calendar_id">) =>
+  conn.provider === "google" && !!conn.external_calendar_id && conn.external_calendar_id !== "primary";
 
 export interface PullResult {
   events: ExternalEvent[];

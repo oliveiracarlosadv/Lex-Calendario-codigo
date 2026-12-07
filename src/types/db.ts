@@ -270,6 +270,8 @@ export interface ConnectionPublicRow {
   last_push_error?: string | null;
   last_push_error_at?: string | null;
   scopes?: string | null;
+  calendar_name?: string | null;
+  calendar_color?: string | null;
   is_active: boolean;
   created_at: string;
 }

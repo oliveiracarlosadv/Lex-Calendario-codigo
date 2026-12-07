@@ -8,6 +8,8 @@ import { publicEnv } from "@/lib/env";
  */
 // Somente leitura: o celular mostra a agenda, mas não altera nada no Google
 const SCOPES = "openid email https://www.googleapis.com/auth/calendar.events.readonly";
+// Pedida só ao escolher outras agendas; depois o Google a mantém nas renovações (include_granted_scopes)
+const LIST_SCOPE = "https://www.googleapis.com/auth/calendar.calendarlist.readonly";
 const TOKEN = "lex-google-token";
 const STATE = "lex-google-state";
 const FAILED = "lex-google-erro";
@@ -34,7 +36,7 @@ export function currentGoogleToken() {
 }
 
 /** Vai para o Google. silent: renova sem perguntar nada, se a conta já autorizou o Lex. */
-export function startGoogleLogin(opts: { silent?: boolean } = {}) {
+export function startGoogleLogin(opts: { silent?: boolean; agendas?: boolean } = {}) {
   const state = crypto.randomUUID();
   localStorage.setItem(STATE, JSON.stringify({ state, back: location.pathname + location.search }));
   const hint = localStorage.getItem(HINT);
@@ -42,7 +44,7 @@ export function startGoogleLogin(opts: { silent?: boolean } = {}) {
     client_id: publicEnv.googleWebClientId,
     redirect_uri: `${location.origin}${process.env.NEXT_PUBLIC_BASE_PATH}/auth-google/`,
     response_type: "token",
-    scope: SCOPES,
+    scope: opts.agendas ? `${SCOPES} ${LIST_SCOPE}` : SCOPES,
     include_granted_scopes: "true",
     state,
     prompt: opts.silent ? "none" : "select_account",
@@ -97,7 +99,9 @@ export async function syncOrRenew() {
 export const pushIfConnected = async (_eventId: string) => ({ pushed: 0 });
 
 export async function disconnectGoogle(id: string) {
+  // A conta sai com todas as agendas dela
   await getSupabaseBrowserClient().from("calendar_connections").delete().eq("id", id);
+  await getSupabaseBrowserClient().from("calendar_connections").delete().eq("provider", "google").neq("external_calendar_id", "primary");
   for (const key of [TOKEN, HINT, FAILED]) localStorage.removeItem(key);
 }
 

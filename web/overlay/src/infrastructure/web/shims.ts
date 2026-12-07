@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { exportBackup, importBackup } from "@/application/backup/backup";
+import { calendarChoices, saveCalendarChoices } from "@/application/sync/calendar-choices";
 import { getSupabaseBrowserClient } from "@/infrastructure/supabase/client";
 import { publicEnv } from "@/lib/env";
 import { handleLocal } from "./backend";
@@ -34,6 +35,19 @@ async function handleApi(path: string, init?: RequestInit): Promise<Response> {
   if (path.startsWith("/api/health")) return Response.json({ ok: true });
   if (path.startsWith("/api/integrations/providers")) return Response.json({ google: !!publicEnv.googleWebClientId });
   if (path.startsWith("/api/integrations/sincronizar")) return Response.json(await syncOrRenew());
+  // Outras agendas do Google: lista e escolha (a leitura usa o acesso deste aparelho)
+  if (path.startsWith("/api/integrations/google/agendas")) {
+    try {
+      const { userId } = await context();
+      if (init?.method !== "POST") return Response.json(await calendarChoices(userId));
+      const body = JSON.parse(String(init.body ?? "{}")) as { calendars: { id: string; name: string; color: string | null }[] };
+      const added = await saveCalendarChoices(userId, body.calendars);
+      const r = await syncGoogle();
+      return Response.json({ added: added.length, received: r.received });
+    } catch (e) {
+      return Response.json({ error: (e as Error).message }, { status: 400 });
+    }
+  }
   const connection = path.match(/^\/api\/integrations\/connections\/([^/?]+)(\/sync)?/);
   if (connection?.[2]) return Response.json(await syncGoogle());
   if (connection && init?.method === "DELETE") {

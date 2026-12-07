@@ -18,14 +18,16 @@ export const GOOGLE_SCOPES = ["openid", "email", "https://www.googleapis.com/aut
 export const GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
 /** Leitura das respostas aos e-mails de comentário (viram comentários no compromisso). */
 export const GMAIL_READ_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+/** Lista das agendas da conta (pós-graduação, feriados, compartilhadas), para escolher quais aparecem no Lex. */
+export const CALENDAR_LIST_SCOPE = "https://www.googleapis.com/auth/calendar.calendarlist.readonly";
 export const googleRedirectUri = () => `${publicEnv.appUrl}/api/integrations/google/callback`;
 
-export function googleAuthUrl(state: string, codeChallenge: string, opts: { gmail?: boolean } = {}) {
+export function googleAuthUrl(state: string, codeChallenge: string, opts: { gmail?: boolean; agendas?: boolean } = {}) {
   const params = new URLSearchParams({
     client_id: requireServerEnv("GOOGLE_CLIENT_ID"),
     redirect_uri: googleRedirectUri(),
     response_type: "code",
-    scope: [...GOOGLE_SCOPES, ...(opts.gmail ? [GMAIL_SEND_SCOPE, GMAIL_READ_SCOPE] : [])].join(" "),
+    scope: [...GOOGLE_SCOPES, ...(opts.gmail ? [GMAIL_SEND_SCOPE, GMAIL_READ_SCOPE] : []), ...(opts.agendas ? [CALENDAR_LIST_SCOPE] : [])].join(" "),
     access_type: "offline",
     prompt: "consent",
     include_granted_scopes: "true",
@@ -261,6 +263,37 @@ export const googleCalendarAdapter: CalendarProviderAdapter = {
     return { events, nextSyncToken, fullSync };
   },
 };
+
+export interface GoogleCalendarInfo {
+  id: string;
+  name: string;
+  color: string | null;
+  primary: boolean;
+}
+
+/** Agendas da conta Google. Sem a permissão de ver a lista, lança um erro com "permissão". */
+export async function listGoogleCalendars(conn: ConnectionRow): Promise<GoogleCalendarInfo[]> {
+  type Item = { id: string; summary?: string; summaryOverride?: string; backgroundColor?: string; primary?: boolean; deleted?: boolean };
+  const items: Item[] = [];
+  let pageToken: string | undefined;
+  try {
+    for (let guard = 0; guard < 10; guard++) {
+      const params = new URLSearchParams({ maxResults: "250", minAccessRole: "reader" });
+      if (pageToken) params.set("pageToken", pageToken);
+      const { data } = await api<{ items?: Item[]; nextPageToken?: string }>(conn, `/users/me/calendarList?${params}`);
+      items.push(...(data.items ?? []));
+      pageToken = data.nextPageToken;
+      if (!pageToken) break;
+    }
+  } catch (e) {
+    if (/\b403\b|insufficient|scope/i.test((e as Error).message)) throw new Error("permissão");
+    throw e;
+  }
+  return items
+    .filter((c) => !c.deleted)
+    .map((c) => ({ id: c.id, name: c.summaryOverride || c.summary || c.id, color: c.backgroundColor ?? null, primary: c.primary === true }))
+    .sort((a, b) => Number(b.primary) - Number(a.primary) || a.name.localeCompare(b.name, "pt-BR"));
+}
 
 /** Inscreve um canal de notificações push (webhook) para a agenda. Validade máxima: ~7 dias. */
 export async function watchGoogleCalendar(conn: ConnectionRow, channelId: string, channelToken: string) {

@@ -5,8 +5,8 @@
  * Na janela do app (modo aplicativo) não há botão "voltar" do navegador: fechar a janela
  * de login devolve o usuário ao calendário, que nunca sai da tela.
  */
-export function openOAuthWindow(provider: "google" | "microsoft", opts: { gmail?: boolean } = {}) {
-  const extra = opts.gmail ? "&gmail=1" : "";
+export function openOAuthWindow(provider: "google" | "microsoft", opts: { gmail?: boolean; agendas?: boolean } = {}) {
+  const extra = `${opts.gmail ? "&gmail=1" : ""}${opts.agendas ? "&agendas=1" : ""}`;
   const width = 520;
   const height = 700;
   const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));

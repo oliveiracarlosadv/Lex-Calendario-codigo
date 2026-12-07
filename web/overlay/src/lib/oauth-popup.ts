@@ -3,8 +3,8 @@
 import { startGoogleLogin } from "@/infrastructure/web/google";
 
 /** Versão web: o login abre na própria tela, o que funciona também no app instalado no celular. */
-export function openOAuthWindow(_provider: "google" | "microsoft", _opts: { gmail?: boolean } = {}) {
-  startGoogleLogin();
+export function openOAuthWindow(_provider: "google" | "microsoft", opts: { gmail?: boolean; agendas?: boolean } = {}) {
+  startGoogleLogin({ agendas: opts.agendas });
 }
 
 export interface OAuthResultMessage {

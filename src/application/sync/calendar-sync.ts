@@ -4,7 +4,7 @@ import { adapterFor } from "@/infrastructure/integrations/registry";
 import { displayTitle, hasDoneMark, stripDoneMark, type EventKind, type EventPriority, type EventStatus } from "@/domain/events/types";
 import { splitParties } from "@/domain/processes/parties";
 import { buildEventDetails, htmlToText } from "@/infrastructure/integrations/event-details";
-import type { ConnectionRow, ExternalEvent, OutboundEvent } from "@/infrastructure/integrations/types";
+import { isExtraCalendar, type ConnectionRow, type ExternalEvent, type OutboundEvent } from "@/infrastructure/integrations/types";
 import { GUEST_COMMENT_SEPARATOR } from "@/infrastructure/integrations/shared-payload";
 import { publicEnv } from "@/lib/env";
 import { getSupabaseAdminClient } from "@/infrastructure/supabase/server";
@@ -253,8 +253,13 @@ async function runPush(eventId: string) {
   let pushed = 0;
   let outbound: OutboundEvent | null = null;
 
-  for (const conn of (connections ?? []) as ConnectionRow[]) {
+  const conns = (connections ?? []) as ConnectionRow[];
+  // Veio de uma agenda extra (ex.: pós-graduação): fica só no Lex, não é copiado para a agenda principal
+  const fromExtra = (links ?? []).some((l) => conns.some((c) => c.id === l.connection_id && isExtraCalendar(c)));
+  for (const conn of conns) {
+    if (isExtraCalendar(conn)) continue; // agendas extras são só de leitura
     const link = links?.find((l) => l.connection_id === conn.id);
+    if (!link && fromExtra) continue;
     const adapter = adapterFor(conn.provider);
     try {
       if (event.deleted_at) {
@@ -318,6 +323,8 @@ export function pushPendingEvents(connectionId: string, max = 25): Promise<{ pen
  */
 async function runPushPending(connectionId: string, max: number) {
   const admin = getSupabaseAdminClient();
+  const { data: conn } = await admin.from("calendar_connections").select("provider, external_calendar_id").eq("id", connectionId).maybeSingle();
+  if (conn && isExtraCalendar(conn as Pick<ConnectionRow, "provider" | "external_calendar_id">)) return { pending: 0, pushed: 0 };
   const { data, error } = await admin.rpc("sync_pending_events", { conn: connectionId, max_rows: max });
   if (error) {
     console.error(`[sync] pendências: ${error.message}`);

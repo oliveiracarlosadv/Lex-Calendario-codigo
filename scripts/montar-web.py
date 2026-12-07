@@ -35,9 +35,9 @@ def sub(rel, fn):
     p.write_text(fn(p.read_text()))
 
 BASE = 'process.env.NEXT_PUBLIC_BASE_PATH'
-for rel in ["src/infrastructure/local/rest.ts", "src/application/backup/backup.ts", "src/application/sync/calendar-sync.ts", "src/infrastructure/integrations/google/google-calendar.ts"]:
+for rel in ["src/infrastructure/local/rest.ts", "src/application/backup/backup.ts", "src/application/sync/calendar-sync.ts", "src/application/sync/calendar-choices.ts", "src/infrastructure/integrations/google/google-calendar.ts"]:
     sub(rel, lambda s: s.replace('import "server-only";\n', ""))
-for rel in ["src/application/backup/backup.ts", "src/application/sync/calendar-sync.ts"]:
+for rel in ["src/application/backup/backup.ts", "src/application/sync/calendar-sync.ts", "src/application/sync/calendar-choices.ts"]:
     sub(rel, lambda s: s.replace(
         'import { getSupabaseAdminClient } from "@/infrastructure/supabase/server";',
         'import { getSupabaseBrowserClient as getSupabaseAdminClient } from "@/infrastructure/supabase/client";'))

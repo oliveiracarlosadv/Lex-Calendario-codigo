@@ -10,7 +10,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { isExtraCalendar } from "@/infrastructure/integrations/types";
 import { useConnections } from "@/hooks/use-records";
+import { GoogleCalendarsPicker } from "./google-calendars-picker";
 import { openOAuthWindow } from "@/lib/oauth-popup";
 import { formatDateTime } from "@/lib/utils";
 
@@ -59,7 +61,8 @@ export function IntegrationsSettings() {
         <CardContent className="space-y-3">
           {(Object.keys(PROVIDERS) as (keyof typeof PROVIDERS)[]).map((key) => {
             const p = PROVIDERS[key];
-            const conns = connections.filter((c) => c.provider === key);
+            const conns = connections.filter((c) => c.provider === key && !isExtraCalendar(c));
+            const extras = connections.filter((c) => c.provider === key && isExtraCalendar(c));
             return (
               <div key={key} className="rounded-xl border p-4">
                 <div className="flex flex-wrap items-center gap-3">
@@ -89,6 +92,24 @@ export function IntegrationsSettings() {
                     )}
                   </div>
                 ))}
+                {conns.length > 0 && (
+                  <div className="mt-3 space-y-2 rounded-lg border border-dashed px-3 py-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="min-w-0 flex-1 text-sm">
+                        <span className="font-medium">Outras agendas</span>{" "}
+                        <span className="text-muted-foreground">— aparecem no Lex só para consulta.</span>
+                      </p>
+                      <GoogleCalendarsPicker />
+                    </div>
+                    {extras.map((c) => (
+                      <div key={c.id} className="flex flex-wrap items-center gap-2 text-sm">
+                        <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.calendar_color ?? "hsl(var(--muted-foreground))" }} />
+                        <span className="min-w-0 flex-1 truncate">{c.calendar_name ?? c.external_calendar_id}</span>
+                        {c.last_error && <p className="w-full text-xs text-destructive">{c.last_error}</p>}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}
