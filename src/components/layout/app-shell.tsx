@@ -19,6 +19,7 @@ import { SyncButton } from "./sync-button";
 import { DesktopHeartbeat } from "./desktop-heartbeat";
 import { UpdateNotice } from "@/components/settings/update-settings";
 import { OAuthListener } from "./oauth-listener";
+import { GoogleCalendarsDialog } from "@/components/settings/google-calendars-picker";
 import { LogoMark } from "./logo";
 
 /** Na versão web, o login com Google aparece quando a credencial do site está configurada. */
@@ -71,6 +72,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <DesktopHeartbeat />
       <UpdateNotice />
       <OAuthListener />
+      {showGoogle && <GoogleCalendarsDialog />}
     </div>
   );
 }

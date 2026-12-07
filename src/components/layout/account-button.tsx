@@ -6,6 +6,8 @@ import { CheckCircle2, CloudOff, LogIn, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useConnections } from "@/hooks/use-records";
+import { isExtraCalendar } from "@/infrastructure/integrations/types";
+import { openCalendarsPicker } from "@/components/settings/google-calendars-picker";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { LEGAL_LINKS, publicEnv } from "@/lib/env";
 import { openOAuthWindow } from "@/lib/oauth-popup";
@@ -47,7 +49,7 @@ export function AccountButton() {
           </div>
           <div className="space-y-1.5">
             {PROVIDERS.map((p) => {
-              const conn = connected.find((c) => c.provider === p.id);
+              const conn = connected.find((c) => c.provider === p.id && !isExtraCalendar(c));
               const enabled = available?.[p.id];
               const content = (
                 <>
@@ -63,6 +65,9 @@ export function AccountButton() {
                 return (
                   <div key={p.id} className="space-y-2">
                     <div className={cls}>{content}</div>
+                    <button type="button" className="block text-sm text-primary hover:underline" onClick={openCalendarsPicker}>
+                      Outras agendas do Google (pós-graduação, feriados…)
+                    </button>
                     <button
                       type="button"
                       className="text-xs text-destructive hover:underline"

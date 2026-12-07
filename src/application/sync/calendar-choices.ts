@@ -34,7 +34,8 @@ export async function calendarChoices(userId: string): Promise<CalendarChoices> 
       calendars: calendars.map((c) => ({ ...c, selected: c.primary || chosen.has(c.id) })),
     };
   } catch (e) {
-    if ((e as Error).message === "permissão") return { status: "permissao", account: main.account_email };
+    // Sem a permissão da lista, ou com o acesso vencido: entrar de novo no Google resolve os dois
+    if (/^permissão$|expirou|expired|revoked|reconecte/i.test((e as Error).message)) return { status: "permissao", account: main.account_email };
     throw e;
   }
 }

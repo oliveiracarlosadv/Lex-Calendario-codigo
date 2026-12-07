@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { publicEnv } from "@/lib/env";
 import { openOAuthWindow, type OAuthResultMessage } from "@/lib/oauth-popup";
 
 type Choice = { id: string; name: string; color: string | null; primary: boolean; selected: boolean };
@@ -15,8 +16,24 @@ type Choices =
   | { status: "permissao"; account: string | null }
   | { status: "ok"; account: string | null; calendars: Choice[] };
 
-/** Botão e janela "Outras agendas": escolhe quais agendas da conta Google aparecem no Lex. */
+const OPEN_EVENT = "lex-outras-agendas";
+// Na versão web, "Permitir no Google" sai do Lex; na volta, a janela de agendas abre de novo sozinha
+const REOPEN = "lex-reabrir-agendas";
+
+/** Abre a janela "Outras agendas" de qualquer lugar (menu lateral, Configurações, botão da conta). */
+export const openCalendarsPicker = () => window.dispatchEvent(new Event(OPEN_EVENT));
+
+/** Botão "Outras agendas" (Configurações → Integrações). */
 export function GoogleCalendarsPicker() {
+  return (
+    <Button variant="outline" onClick={openCalendarsPicker}>
+      <CalendarPlus /> Outras agendas
+    </Button>
+  );
+}
+
+/** Janela única, sempre montada: escolhe quais agendas da conta Google aparecem no Lex. */
+export function GoogleCalendarsDialog() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<Choices | null>(null);
@@ -37,6 +54,16 @@ export function GoogleCalendarsPicker() {
     } catch (e) {
       setError((e as Error).message);
     }
+  }, []);
+
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_EVENT, show);
+    if (sessionStorage.getItem(REOPEN)) {
+      sessionStorage.removeItem(REOPEN);
+      setOpen(true);
+    }
+    return () => window.removeEventListener(OPEN_EVENT, show);
   }, []);
 
   useEffect(() => {
@@ -83,9 +110,6 @@ export function GoogleCalendarsPicker() {
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}>
-        <CalendarPlus /> Outras agendas
-      </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
@@ -103,8 +127,11 @@ export function GoogleCalendarsPicker() {
             <p className="text-sm text-muted-foreground">Entre com a conta Google primeiro.</p>
           ) : data.status === "permissao" ? (
             <div className="space-y-3 text-sm">
-              <p>Para mostrar a lista das suas agendas, o Google pede uma permissão a mais (só ver a lista). Faça isso uma vez:</p>
-              <Button onClick={() => openOAuthWindow("google", { agendas: true })}>Permitir no Google</Button>
+              <p>Para mostrar a lista das suas agendas, o Google pede uma permissão a mais (só ver a lista). Toque abaixo e aceite:</p>
+              <Button onClick={() => {
+                  if (publicEnv.webMode) sessionStorage.setItem(REOPEN, "1");
+                  openOAuthWindow("google", { agendas: true });
+                }}>Permitir no Google</Button>
             </div>
           ) : (
             <div className="max-h-[50vh] space-y-1 overflow-y-auto">
