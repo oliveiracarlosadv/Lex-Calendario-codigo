@@ -333,11 +333,18 @@ func openChromiumApp(id, url string) error {
 	return nil
 }
 
-// bringToFront ativa o navegador pelo Launch Services, como um clique no Dock. O "activate" do
-// AppleScript nem sempre funciona quando quem pede é um processo em segundo plano (o Lex).
+// bringToFront traz o navegador para a frente pelo System Events. O "activate" do AppleScript nem
+// sempre funciona quando quem pede é um processo em segundo plano (o Lex). Não usa "open -a": isso
+// equivale a clicar no ícone do navegador, e o Chrome sem janela comum abria uma janela vazia além
+// da janela do Lex (o Chrome continua rodando escondido depois de fechado).
 func bringToFront(app string) {
-	if err := exec.Command("open", "-a", app).Run(); err != nil {
-		log.Printf("aviso: não foi possível trazer %s para a frente: %v", app, err)
+	process := app
+	if i := strings.LastIndex(app, "/"); i >= 0 { // caminho do .app → nome do processo
+		process = strings.TrimSuffix(app[i+1:], ".app")
+	}
+	script := fmt.Sprintf(`tell application "System Events" to set frontmost of (first process whose name is %q) to true`, process)
+	if err := exec.Command("osascript", "-e", script).Run(); err != nil {
+		log.Printf("aviso: não foi possível trazer %s para a frente: %v", process, err)
 	}
 }
 
