@@ -15,7 +15,7 @@ import resourceTimeGridPlugin from "@fullcalendar/resource-timegrid";
 import { ChevronLeft, ChevronRight, Gavel, ListChecks, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TopActions } from "@/components/layout/app-shell";
-import { DEFAULT_KIND_COLORS, displayTitle } from "@/domain/events/types";
+import { DEFAULT_KIND_COLORS, displayTitle, EVENT_KIND_LABELS } from "@/domain/events/types";
 import { checklistProgress } from "@/domain/events/rules";
 import { useEventsInRange, useUpdateEvent } from "@/hooks/use-events";
 import { useCategories, useUnseenEventChanges } from "@/hooks/use-records";
@@ -53,6 +53,14 @@ const cellKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padS
 // A visão Ano não cabe em tela de celular e trava ao reabrir nessa largura: abre em Mês
 if (typeof window !== "undefined" && window.innerWidth < 640 && useCalendarStore.getState().view === "multiMonthYear") {
   useCalendarStore.getState().setView("dayGridMonth");
+}
+
+/** Horário de um compromisso concluído: "11:00 - 12:00" (início e hora da conclusão; outra data quando concluído noutro dia). */
+function doneTimeText(startsAt: string, completedAt: string) {
+  const hm = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const day = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  const sameDay = day(startsAt) === day(completedAt);
+  return `${hm(startsAt)} - ${sameDay ? "" : `${day(completedAt)} `}${hm(completedAt)}`;
 }
 
 export function CalendarView() {
@@ -130,7 +138,8 @@ export function CalendarView() {
         }
         return {
           id: e.id,
-          title: displayTitle(e.title, e.status),
+          // Concluído: "nome: tipo" (ex.: "✓ CASSIO MELO: Atendimento"); o horário vira "início - conclusão"
+          title: e.status === "done" && e.completed_at ? `${displayTitle(e.title, e.status)}: ${EVENT_KIND_LABELS[e.kind]}` : displayTitle(e.title, e.status),
           start,
           end,
           allDay: e.all_day,
@@ -151,6 +160,7 @@ export function CalendarView() {
             client: e.client?.name,
             progress: e.checklist?.length ? checklistProgress(e.checklist.map((c) => ({ isDone: c.is_done }))) : null,
             changed: unseen.has(e.id),
+            doneTime: e.status === "done" && e.completed_at && !e.all_day ? doneTimeText(e.starts_at, e.completed_at) : null,
           },
         };
       }),
@@ -190,7 +200,9 @@ export function CalendarView() {
       changed?: boolean;
       hearing?: boolean;
       hearingMode?: "online" | "presencial" | null;
+      doneTime?: string | null;
     };
+    const timeText = p.doneTime ?? arg.timeText;
     const gavel = p.hearing ? <Gavel className="lex-hearing-icon mr-1 size-3 shrink-0" aria-label="Audiência" /> : null;
     // Alterado por um convidado (ou no calendário) e ainda não visto: bolinha azul pulsando
     const changedDot = p.changed ? (
@@ -222,7 +234,7 @@ export function CalendarView() {
           {changedDot}
           {dot}
           {gavel}
-          {arg.timeText && !arg.event.allDay && <span className="fc-event-time mr-1 shrink-0">{arg.timeText}</span>}
+          {timeText && !arg.event.allDay && <span className="fc-event-time mr-1 shrink-0">{timeText}</span>}
           <span className="fc-event-title truncate">{arg.event.title}</span>
         </span>
       );
@@ -231,7 +243,7 @@ export function CalendarView() {
       <div className="flex h-full flex-col overflow-hidden leading-tight">
         <span className="flex min-w-0 items-center truncate text-[12px] font-semibold">{changedDot}{dot}{gavel}<span className="truncate">{arg.event.title}</span></span>
         <span className="truncate text-[11px] opacity-80">
-          {arg.timeText}
+          {timeText}
           {p.hearingMode ? ` · ${p.hearingMode === "online" ? "on-line" : "presencial"}` : ""}
         </span>
         {p.location && <span className="truncate text-[11px] opacity-70">{p.location}</span>}
