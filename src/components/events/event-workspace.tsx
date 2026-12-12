@@ -48,7 +48,7 @@ import {
 } from "@/domain/events/types";
 import { useDeleteEvent, useEvent, useRestoreEvent, useUpdateEvent, type EventInput } from "@/hooks/use-events";
 import { useCategories, useClients, useMarkNotificationsRead, useProcesses, useUnseenEventChanges } from "@/hooks/use-records";
-import { isoToLocalInput, localInputToISO, relativeDays } from "@/lib/utils";
+import { formatDateTime, isoToLocalInput, localInputToISO, relativeDays } from "@/lib/utils";
 import { ActivityFeed } from "./activity-feed";
 import { AttachmentsPanel } from "./attachments-panel";
 import { ChecklistPanel } from "./checklist-panel";
@@ -240,7 +240,9 @@ export function EventWorkspace({ id }: { id: string }) {
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <span className="size-3 rounded-full" style={{ background: color }} />
           <Badge variant="secondary">{EVENT_KIND_LABELS[event.kind]}</Badge>
-          <Badge variant={event.status === "done" ? "success" : "outline"}>{STATUS_LABELS[event.status]}</Badge>
+          <Badge variant={event.status === "done" ? "success" : "outline"}>
+            {event.status === "done" && event.completed_at ? `Concluído em ${formatDateTime(event.completed_at)}` : STATUS_LABELS[event.status]}
+          </Badge>
           {event.priority === "critical" && <Badge variant="destructive">Crítico</Badge>}
           {overdue && <Badge variant="destructive">Atrasado</Badge>}
           <span className="text-xs text-muted-foreground">{relativeDays(event.starts_at)}</span>

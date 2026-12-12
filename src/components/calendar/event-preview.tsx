@@ -1,13 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Building, CalendarClock, MapPin, MonitorPlay, Scale, User, Video } from "lucide-react";
+import { Building, CalendarClock, CircleCheck, MapPin, MonitorPlay, Scale, User, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { displayTitle, EVENT_KIND_LABELS } from "@/domain/events/types";
 import { processLabel } from "@/domain/processes/types";
 import { sb } from "@/hooks/supabase";
-import { formatDate, formatTime } from "@/lib/utils";
+import { formatDate, formatDateTime, formatTime } from "@/lib/utils";
 import type { EventRow } from "@/types/db";
 
 /** Texto da descrição sem as marcações de HTML que vêm do Google Agenda. */
@@ -53,6 +53,11 @@ export function EventPreview({ event, onClose }: { event: EventRow | null; onClo
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2 text-sm">
+          {event.status === "done" && event.completed_at && (
+            <p className="flex gap-2 font-medium text-emerald-700 dark:text-emerald-400">
+              <CircleCheck className="mt-0.5 size-4 shrink-0" /> Concluído em {formatDateTime(event.completed_at)}
+            </p>
+          )}
           {event.location && (
             <p className="flex gap-2"><MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" /> {event.location}</p>
           )}
