@@ -138,8 +138,7 @@ export function CalendarView() {
         }
         return {
           id: e.id,
-          // Concluído: "nome: tipo" (ex.: "✓ CASSIO MELO: Atendimento"); o horário vira "início - conclusão"
-          title: e.status === "done" && e.completed_at ? `${displayTitle(e.title, e.status)}: ${EVENT_KIND_LABELS[e.kind]}` : displayTitle(e.title, e.status),
+          title: displayTitle(e.title, e.status),
           start,
           end,
           allDay: e.all_day,
@@ -160,7 +159,9 @@ export function CalendarView() {
             client: e.client?.name,
             progress: e.checklist?.length ? checklistProgress(e.checklist.map((c) => ({ isDone: c.is_done }))) : null,
             changed: unseen.has(e.id),
+            // Concluído, na lista do "+N" do mês: "11:00 - 12:00 ✔️ CASSIO MELO: Atendimento"
             doneTime: e.status === "done" && e.completed_at && !e.all_day ? doneTimeText(e.starts_at, e.completed_at) : null,
+            kindLabel: EVENT_KIND_LABELS[e.kind],
           },
         };
       }),
@@ -201,8 +202,8 @@ export function CalendarView() {
       hearing?: boolean;
       hearingMode?: "online" | "presencial" | null;
       doneTime?: string | null;
+      kindLabel?: string;
     };
-    const timeText = p.doneTime ?? arg.timeText;
     const gavel = p.hearing ? <Gavel className="lex-hearing-icon mr-1 size-3 shrink-0" aria-label="Audiência" /> : null;
     // Alterado por um convidado (ou no calendário) e ainda não visto: bolinha azul pulsando
     const changedDot = p.changed ? (
@@ -234,8 +235,15 @@ export function CalendarView() {
           {changedDot}
           {dot}
           {gavel}
-          {timeText && !arg.event.allDay && <span className="fc-event-time mr-1 shrink-0">{timeText}</span>}
-          <span className="fc-event-title truncate">{arg.event.title}</span>
+          {arg.timeText && !arg.event.allDay && (
+            <span className={cn("fc-event-time mr-1 shrink-0", p.doneTime && "lex-only-calendar")}>{arg.timeText}</span>
+          )}
+          {/* Só na lista que abre no "+N" do mês (ver globals.css) */}
+          {p.doneTime && <span className="fc-event-time lex-only-popover mr-1 shrink-0">{p.doneTime}</span>}
+          <span className="fc-event-title truncate">
+            {arg.event.title}
+            {p.doneTime && <span className="lex-only-popover">: {p.kindLabel}</span>}
+          </span>
         </span>
       );
     }
@@ -243,7 +251,7 @@ export function CalendarView() {
       <div className="flex h-full flex-col overflow-hidden leading-tight">
         <span className="flex min-w-0 items-center truncate text-[12px] font-semibold">{changedDot}{dot}{gavel}<span className="truncate">{arg.event.title}</span></span>
         <span className="truncate text-[11px] opacity-80">
-          {timeText}
+          {arg.timeText}
           {p.hearingMode ? ` · ${p.hearingMode === "online" ? "on-line" : "presencial"}` : ""}
         </span>
         {p.location && <span className="truncate text-[11px] opacity-70">{p.location}</span>}

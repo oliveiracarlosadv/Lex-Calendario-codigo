@@ -402,3 +402,8 @@
 .lex-editor .selectedCell {
   background: hsl(var(--primary) / 0.08);
 }
+
+/* Concluído: "início - hora da conclusão" e "nome: tipo" só na lista que abre no "+N" do mês */
+.lex-only-popover { display: none; }
+.fc-popover .lex-only-popover { display: inline; }
+.fc-popover .lex-only-calendar { display: none; }
