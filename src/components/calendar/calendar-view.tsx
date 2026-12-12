@@ -235,9 +235,8 @@ export function CalendarView() {
           {changedDot}
           {dot}
           {gavel}
-          {arg.timeText && !arg.event.allDay && (
-            <span className={cn("fc-event-time mr-1 shrink-0", p.doneTime && "lex-only-calendar")}>{arg.timeText}</span>
-          )}
+          {/* Concluído no quadradinho do dia: sem a hora, para o nome caber (a hora fica na lista do "mais") */}
+          {arg.timeText && !arg.event.allDay && !p.doneTime && <span className="fc-event-time mr-1 shrink-0">{arg.timeText}</span>}
           {/* Só na lista que abre no "+N" do mês (ver globals.css) */}
           {p.doneTime && <span className="fc-event-time lex-only-popover mr-1 shrink-0">{p.doneTime}</span>}
           <span className="fc-event-title truncate">
