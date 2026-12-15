@@ -50,8 +50,8 @@ const isOpenHearing = (e: { kind: string; status: string }) => e.kind === "heari
 /** Dia da célula do calendário (hora local) no formato AAAA-MM-DD. */
 const cellKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-// A visão Ano não cabe em tela de celular e trava ao reabrir nessa largura: abre em Mês
-if (typeof window !== "undefined" && window.innerWidth < 640 && useCalendarStore.getState().view === "multiMonthYear") {
+// O Lex nunca reabre na visão Ano (quem ficou preso nela volta para Mês)
+if (typeof window !== "undefined" && useCalendarStore.getState().view === "multiMonthYear") {
   useCalendarStore.getState().setView("dayGridMonth");
 }
 
@@ -124,9 +124,19 @@ export function CalendarView() {
     return map;
   }, [visible]);
 
+  // Visão Ano: um ponto por dia com compromisso, em vez de desenhar cada um (com muitos, a tela travava)
+  // Vale tanto a visão pedida quanto a que está na tela: na troca, o Ano nunca recebe todos os compromissos
+  const [shownView, setShownView] = useState<string>(view);
+  const isYear = view === "multiMonthYear" || shownView === "multiMonthYear";
+  const busyDays = useMemo(() => {
+    const set = new Set<string>();
+    if (isYear) for (const e of visible) set.add(dayKey(e.starts_at));
+    return set;
+  }, [visible, isYear]);
+
   const events: EventInput[] = useMemo(
     () =>
-      visible.map((e) => {
+      isYear ? [] : visible.map((e) => {
         const hearing = isOpenHearing(e);
         // Concluído fica sempre verde, qualquer que seja a categoria
         const color = e.status === "done" ? DONE_COLOR : colorOf(e.category_id, e.kind, e.color);
@@ -165,12 +175,13 @@ export function CalendarView() {
           },
         };
       }),
-    [visible, colorOf, unseen],
+    [visible, colorOf, unseen, isYear],
   );
 
   const onDatesSet = (arg: DatesSetArg) => {
     setRange({ start: arg.start.toISOString(), end: arg.end.toISOString() });
     setTitle(arg.view.title);
+    setShownView(arg.view.type);
     const current = arg.view.calendar.getDate();
     if (dayKey(current.toISOString()) !== dayKey(useCalendarStore.getState().date)) setDate(current);
   };
@@ -427,7 +438,8 @@ export function CalendarView() {
           dayHeaderContent={dayHeader}
           dayCellClassNames={(arg) => {
             const n = hearingDays.get(cellKey(arg.date)) ?? 0;
-            return n ? ["lex-hearing-day", n > 1 ? "lex-hearing-many" : ""].filter(Boolean) : [];
+            const busy = isYear && busyDays.has(cellKey(arg.date)) ? ["lex-busy-day"] : [];
+            return n ? ["lex-hearing-day", n > 1 ? "lex-hearing-many" : "", ...busy].filter(Boolean) : busy;
           }}
           navLinks
           navLinkDayClick={(d) => {

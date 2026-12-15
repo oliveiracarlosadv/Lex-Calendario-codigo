@@ -42,6 +42,6 @@ export const useCalendarStore = create<CalendarState>()(
         })),
       setOnlyMine: (onlyMine) => set({ onlyMine }),
     }),
-    { name: "lex-calendar", partialize: (s) => ({ view: s.view, hiddenCategories: s.hiddenCategories, onlyMine: s.onlyMine }) },
+    { name: "lex-calendar", partialize: (s) => ({ view: s.view === "multiMonthYear" ? "dayGridMonth" : s.view, hiddenCategories: s.hiddenCategories, onlyMine: s.onlyMine }) },
   ),
 );

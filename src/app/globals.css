@@ -406,3 +406,14 @@
 /* Concluído: "início - hora da conclusão" e "nome: tipo" só na lista que abre no "+N" do mês */
 .lex-only-popover { display: none; }
 .fc-popover .lex-only-popover { display: inline; }
+
+/* Visão Ano: ponto embaixo do número nos dias com compromisso */
+.lex-calendar .fc-multimonth .lex-busy-day .fc-daygrid-day-top { flex-direction: column; align-items: center; }
+.lex-calendar .fc-multimonth .lex-busy-day .fc-daygrid-day-top::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin-top: -2px;
+  border-radius: 999px;
+  background: hsl(var(--primary));
+}
