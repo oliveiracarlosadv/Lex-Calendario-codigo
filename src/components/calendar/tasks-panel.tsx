@@ -10,6 +10,7 @@ import { daysUntil } from "@/components/dashboard/upcoming-hearings";
 import { DEFAULT_KIND_COLORS, displayTitle, type EventStatus } from "@/domain/events/types";
 import { cn, TZ } from "@/lib/utils";
 import type { EventRow } from "@/types/db";
+import { PinnedTasks } from "./pinned-tasks";
 
 type Scope = "tarefas" | "tudo";
 const KEY = "lex-painel-tarefas-escopo";
@@ -201,6 +202,7 @@ export function TasksPanel({ onClose }: { onClose: () => void }) {
         <Input value={newTitle} onChange={(ev) => setNewTitle(ev.target.value)} placeholder="Adicionar tarefa para hoje" className="h-8 text-[13px]" />
       </form>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-1 pb-4">
+        <PinnedTasks />
         {groups.hearings.length > 0 && (
           <section>
             <button type="button" onClick={toggleHearings} className="flex w-full items-center gap-1 px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">

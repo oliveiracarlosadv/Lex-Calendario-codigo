@@ -32,6 +32,7 @@ const TABLES = [
   "ai_suggestions",
   "communication_templates",
   "communications",
+  "pinned_tasks",
 ] as const;
 type TableName = (typeof TABLES)[number];
 
